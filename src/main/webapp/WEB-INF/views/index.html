@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Danh sach sinh vien</title>
+    <link rel="stylesheet" href="//cdn.datatables.net/2.3.4/css/dataTables.dataTables.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+</head>
+<body>
+<header>Student management</header>
+<h1>Danh sach sinh vien</h1>
+<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#ModalCreate">Create student</button>
+<div id="content"></div>
+<footer id="footer">&copy; CodeGym 2025</footer>
+<!-- Modal Create -->
+<div class="modal fade" id="ModalCreate" tabindex="-1" aria-labelledby="ModalCreateLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="ModalCreateLabel">Tạo sinh viên mới</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="nameCreate">Name:</label>
+                    <input type="text" name="name" id="nameCreate" class="form-control" placeholder="Name">
+                </div>
+                <div class="mb-3">
+                    <label for="emailCreate">Email: </label>
+                    <input type="email" name="email" id="emailCreate" class="form-control" placeholder="Email">
+                </div>
+                <div class="mb-3">
+                    <label for="gpaCreate">GPA: </label>
+                    <input type="number" name="gpa" id="gpaCreate" class="form-control" placeholder="GPA">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="btnSaveCreate">Create</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal Edit -->
+<div class="modal fade" id="ModalEdit" tabindex="-1" aria-labelledby="ModalEditLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h1 class="modal-title fs-5" id="ModalEditLabel">Sửa sinh viên</h1>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="nameEdit">Name:</label>
+                    <input type="text" name="name" id="nameEdit" class="form-control" placeholder="Name">
+                </div>
+                <div class="mb-3">
+                    <label for="emailEdit">Email: </label>
+                    <input type="email" name="email" id="emailEdit" class="form-control" placeholder="Email">
+                </div>
+                <div class="mb-3">
+                    <label for="gpaEdit">GPA: </label>
+                    <input type="number" name="gpa" id="gpaEdit" class="form-control" placeholder="GPA">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="btnSaveEdit">Save changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+<script src="//cdn.datatables.net/2.3.4/js/dataTables.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+        integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+        crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    $(document).ready(function() {
+        console.log('JS loaded');
+        if ($('#btnSaveEdit').length) {
+            console.log('#btnSaveEdit exists on page load');
+        } else {
+            console.warn('#btnSaveEdit does NOT exist on page load');
+        }
+        $.ajax({
+            type: "GET",
+            url: '/',
+            success: function (data) {
+                console.log(data);
+            }
+        })
+        // hàm xóa
+        function bindDeleteEvent() {
+            $(".btn-delete").off("click").on("click", function () {
+                let id = $(this).data("id");
+                if (confirm("Bạn có chắc chắn muốn xóa?")) {
+                    $.ajax({
+                        type: "DELETE",
+                        url: `/students/${id}`,
+                        success: function () {
+                            loadStudent();
+                        },
+                        error: function () {
+                            alert("Xóa thất bại!");
+                        }
+                    });
+                }
+            });
+        }
+        // hàm sửa
+        function bindEditEvent() {
+            console.log('bindEditEvent called');
+            $(".btn-edit").off("click").on("click", function () {
+                let id = $(this).data("id");
+                console.log('Edit button clicked, id:', id); // Log id để kiểm tra
+                $("#btnSaveEdit").data("edit-id", id); // Gán edit-id ngay khi click
+                // Lấy dữ liệu sinh viên và show modal
+                $.ajax({
+                    type: "GET",
+                    url: `/students/${id}`,
+                    success: function (student) {
+                        $("#nameEdit").val(student.name);
+                        $("#emailEdit").val(student.email);
+                        $("#gpaEdit").val(student.gpa);
+                        $("#ModalEdit").modal('show');
+                    },
+                    error: function (xhr) {
+                        console.error('AJAX error:', xhr.status, xhr.responseText);
+                        alert("Không tìm thấy sinh viên!\nMã lỗi: " + xhr.status + "\n" + xhr.responseText);
+                    }
+                });
+            });
+        }
+    // hàm load danh sách sinh viên
+        function loadStudent() {
+            $.ajax({
+                type: "GET",
+                url: "/students",
+                success: function (students) {
+                    console.log('Danh sách students:', students); // Log toàn bộ dữ liệu
+                    let html = '<table id="myTable" border="1" cellspacing="0" cellpadding="5"><thead>\n' +
+                        '    <tr>\n' +
+                        '        <th>ID</th>\n' +
+                        '        <th>Name</th>\n' +
+                        '        <th>Email</th>\n' +
+                        '        <th>GPA</th>\n' +
+                        '        <th>Sửa</th>\n' +
+                        '        <th>Xóa</th>\n' +
+                        '    </tr>\n' +
+                        '    </thead><tbody>';
+                    students.forEach(function (std) {
+                        console.log('Student row:', std); // Log từng student
+                        html += `<tr>
+                                <td>${std.id}</td>
+                                <td>${std.name}</td>
+                                <td>${std.email}</td>
+                                <td>${std.gpa}</td>
+                                <td><button class="btn btn-warning btn-edit" data-id="${std.id}">Sửa</button></td>
+                                <td><button class="btn btn-danger btn-delete" data-id="${std.id}">Xóa</button></td>
+                             </tr>`;
+                    })
+                    html += '</tbody></table>';
+                    $("#content").html(html);
+                    let table = new DataTable('#myTable');
+                    bindDeleteEvent();
+                    bindEditEvent();
+                }
+            });
+        }
+        loadStudent();
+
+        // Hàm lưu sự kiện save create
+        $(document).on('click', '#btnSaveCreate', function () {
+            console.log('Save Create clicked');
+            const name = $("#nameCreate").val();
+            const email = $("#emailCreate").val();
+            const gpa = $("#gpaCreate").val();
+            let data = JSON.stringify({name: name, email: email, gpa: gpa});
+            $.ajax({
+                type: "POST",
+                url: "/students",
+                data: data,
+                contentType: "application/json",
+                success: function () {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: 'Tạo mới thành công',
+                        icon: 'success',
+                        confirmButtonText: 'OK'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $("#ModalCreate").modal('hide');
+                            loadStudent();
+                        }
+                    });
+                },
+                error: function (xhr) {
+                    console.error('POST /students error:', xhr.status, xhr.responseText);
+                    alert("Có lỗi xảy ra!\nMã lỗi: " + xhr.status + "\n" + xhr.responseText);
+                }
+            })
+        });
+
+        // sự kiện lưu sửa sinh viên
+        $(document).on('click', '#btnSaveEdit', function () {
+            console.log('Save Edit clicked');
+            const name = $("#nameEdit").val();
+            const email = $("#emailEdit").val();
+            const gpa = $("#gpaEdit").val();
+            const editId = $(this).data("edit-id");
+            console.log('editId:', editId);
+            let data = JSON.stringify({name: name, email: email, gpa: gpa});
+            if (!editId) {
+                alert('Không có ID sinh viên để sửa!');
+                return;
+            }
+            $.ajax({
+                type: "PUT",
+                url: `/students/${editId}`,
+                data: data,
+                contentType: "application/json",
+                success: function () {
+                    Swal.fire({
+                        title: 'Success!',
+                        text: 'Cập nhật thành công',
+                        icon: 'success',
+                        confirmButtonText: 'OK'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            $("#ModalEdit").modal('hide');
+                            loadStudent();
+                        }
+                    });
+                },
+                error: function () {
+                    alert("Có lỗi xảy ra");
+                }
+            })
+        });
+    }); // <-- Đóng $(function() { ... })
+</script>
+</body>
+</html>
